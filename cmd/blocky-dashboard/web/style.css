@@ -226,3 +226,56 @@ button.link:hover { text-decoration: underline; }
   .query-row button { grid-column: span 2; }
   .filters { grid-template-columns: 1fr; }
 }
+
+/* ---------- settings dialog ---------- */
+.settings { width: min(560px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); box-shadow: 0 20px 60px rgba(0, 0, 0, .3); }
+.settings::backdrop { background: rgba(0, 0, 0, .45); }
+.settings-form { display: grid; gap: 18px; padding: 18px 20px 16px; }
+.settings-head { display: flex; align-items: center; justify-content: space-between; }
+.settings-head h2 { font-size: 1.05rem; }
+.settings-section { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 0; }
+.settings-section legend { font-weight: 650; font-size: .85rem; padding: 0; margin-bottom: 8px; }
+.settings-section p { margin: 0; }
+
+.segmented { display: inline-flex; gap: 4px; padding: 3px; background: var(--soft); border-radius: 10px; flex-wrap: wrap; }
+.segmented label { position: relative; }
+.segmented input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.segmented span { display: block; padding: 6px 12px; border-radius: 8px; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.segmented input:checked + span { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.segmented input:focus-visible + span { outline: 2px solid var(--muted); outline-offset: 1px; }
+
+.preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.preset { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; text-align: left; font-size: .8rem; font-weight: 500; }
+.preset:hover { border-color: var(--line-strong); }
+.preset[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); font-weight: 650; }
+.preset .chips { display: inline-flex; flex: none; }
+.preset .chip { width: 14px; height: 14px; border-radius: 4px; }
+.preset .chip + .chip { margin-left: -3px; box-shadow: 0 0 0 2px var(--bg); }
+
+.custom-colors { display: grid; gap: 8px; }
+.color-row { display: grid; grid-template-columns: 1fr 44px 96px; gap: 8px; align-items: center; font-size: .82rem; }
+.color-row input[type="color"] { width: 44px; height: 32px; padding: 2px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); cursor: pointer; }
+.color-row .hex { padding: 6px 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; text-transform: lowercase; }
+.color-row .hex[aria-invalid="true"] { border-color: var(--bad); }
+.contrast-warn { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); }
+
+.preview { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.preview-bars { display: flex; align-items: flex-end; gap: 2px; height: 56px; }
+.preview-bars .pb { flex: 1; position: relative; background: var(--series); border-radius: 2px 2px 0 0; }
+.preview-bars .pb i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--blocked); border-radius: 2px 2px 0 0; }
+
+.settings-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 14px; }
+.foot-actions { display: flex; gap: 8px; }
+.settings-foot button { border: 1px solid var(--line-strong); background: var(--soft); padding: 8px 14px; border-radius: 9px; cursor: pointer; font-weight: 600; }
+.settings-foot button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+/* Keep the title from running under the header buttons on narrow screens. */
+.brand > div { min-width: 0; }
+.brand b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 560px) {
+  /* The theme choice is in Settings; drop the quick switch to make room. */
+  #themeBtn { display: none; }
+  .settings-form { padding: 16px; }
+  .color-row { grid-template-columns: 1fr 44px 84px; }
+}

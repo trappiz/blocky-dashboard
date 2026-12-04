@@ -507,8 +507,135 @@ function renderThemeBtn() {
   $('themeBtn').setAttribute('aria-label', t.label);
 }
 
+/* ---------- settings dialog ---------- */
+
+// Chart colours and theme, saved in this browser by theme.js. Every change is
+// applied and saved at once, so the dashboard behind the dialog is the preview.
+
+const PANEL = { light: '#ffffff', dark: '#111113' }; // --panel per theme
+const HEX = /^#[0-9a-f]{6}$/i;
+
+// contrast is the WCAG contrast ratio between two #rrggbb colours.
+function contrast(a, b) {
+  const lum = h => {
+    const n = parseInt(h.slice(1), 16);
+    const [r, g, bl] = [n >> 16, (n >> 8) & 255, n & 255].map(v => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+
+function currentMode() {
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+}
+
+function renderSettings() {
+  const t = window.blockyTheme;
+  const choice = t.colors();
+  document.querySelectorAll('#settings input[name="theme"]').forEach(r => { r.checked = r.value === t.pref(); });
+  $('presetGrid').querySelectorAll('.preset').forEach(b => {
+    b.setAttribute('aria-checked', String(!choice.custom && b.dataset.preset === choice.preset));
+  });
+  const [series, blocked] = t.resolve(choice, currentMode());
+  for (const [id, v] of [['series', series], ['blocked', blocked]]) {
+    $(id + 'Color').value = v;
+    if (document.activeElement !== $(id + 'Hex')) $(id + 'Hex').value = v;
+    $(id + 'Hex').removeAttribute('aria-invalid');
+  }
+  // Warn when a colour is hard to see on the panel in either theme.
+  const warn = [];
+  for (const mode of ['light', 'dark']) {
+    const [s, b] = t.resolve(choice, mode);
+    for (const [name, c] of [['Total', s], ['Blocked', b]]) {
+      const r = contrast(c, PANEL[mode]);
+      if (r < 3) warn.push(`${name} queries may be hard to see in ${mode} mode (contrast ${r.toFixed(1)}:1; aim for 3:1).`);
+    }
+  }
+  $('contrastWarn').hidden = !warn.length;
+  $('contrastWarn').textContent = warn.join(' ');
+}
+
+function buildSettings() {
+  const t = window.blockyTheme;
+  $('presetGrid').replaceChildren(...t.presets.map(p => {
+    const chips = h('span', { class: 'chips' }, h('span', { class: 'chip' }), h('span', { class: 'chip' }));
+    const [a, b] = p[currentMode()];
+    chips.children[0].style.background = a;
+    chips.children[1].style.background = b;
+    return h('button', {
+      type: 'button', class: 'preset', role: 'radio', 'data-preset': p.id,
+      onclick: () => { t.setColors({ preset: p.id }); renderSettings(); refreshPresetChips(); },
+    }, chips, h('span', { text: p.name + (p.id === t.defaultPreset ? ' (default)' : '') }));
+  }));
+  const heights = [40, 62, 48, 75, 55, 88, 70, 58, 80, 52, 66, 92, 60, 45, 72, 64];
+  const blocked = [.2, .12, .25, .1, .3, .15, .1, .22, .18, .28, .12, .14, .24, .3, .1, .16];
+  $('previewBars').replaceChildren(...heights.map((v, i) => {
+    const bar = h('span', { class: 'pb' }, h('i'));
+    bar.style.height = v + '%';
+    bar.firstChild.style.height = Math.round(blocked[i] * 100) + '%';
+    return bar;
+  }));
+}
+
+// refreshPresetChips shows each preset's shades for the current theme.
+function refreshPresetChips() {
+  const mode = currentMode();
+  $('presetGrid').querySelectorAll('.preset').forEach(b => {
+    const p = window.blockyTheme.presets.find(x => x.id === b.dataset.preset);
+    const chips = b.querySelectorAll('.chip');
+    chips[0].style.background = p[mode][0];
+    chips[1].style.background = p[mode][1];
+  });
+}
+
+function setCustom(id, value) {
+  const t = window.blockyTheme;
+  const [series, blocked] = t.resolve(t.colors(), currentMode());
+  const next = { series, blocked, [id]: value.toLowerCase() };
+  t.setColors({ custom: next });
+  renderSettings();
+}
+
+function wireSettings() {
+  if (!window.blockyTheme || typeof $('settings').showModal !== 'function') {
+    $('settingsBtn').hidden = true;
+    return;
+  }
+  buildSettings();
+  $('settingsBtn').addEventListener('click', () => {
+    refreshPresetChips();
+    renderSettings();
+    $('settings').showModal();
+  });
+  document.querySelectorAll('#settings input[name="theme"]').forEach(r => r.addEventListener('change', () => {
+    window.blockyTheme.set(r.value);
+    renderThemeBtn();
+    refreshPresetChips();
+    renderSettings();
+  }));
+  for (const id of ['series', 'blocked']) {
+    $(id + 'Color').addEventListener('input', () => setCustom(id, $(id + 'Color').value));
+    $(id + 'Hex').addEventListener('input', () => {
+      let v = $(id + 'Hex').value.trim();
+      if (v && v[0] !== '#') v = '#' + v;
+      if (HEX.test(v)) setCustom(id, v);
+      else $(id + 'Hex').setAttribute('aria-invalid', 'true');
+    });
+    $(id + 'Hex').addEventListener('blur', renderSettings);
+  }
+  $('settingsReset').addEventListener('click', () => {
+    window.blockyTheme.setColors(null);
+    renderSettings();
+  });
+}
+
 function wire() {
   $('refreshBtn').addEventListener('click', load);
+  wireSettings();
   if (window.blockyTheme) {
     renderThemeBtn();
     $('themeBtn').addEventListener('click', () => {

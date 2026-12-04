@@ -38,6 +38,8 @@
           <button type="button" data-action="cache/flush" data-confirm="Clear the DNS cache?">Clear cache</button>
         </div>
       </details>
+
+      <button type="button" id="settingsBtn" class="icon-btn" title="Settings" aria-label="Settings" aria-haspopup="dialog">⚙</button>
     </div>
   </div>
 </header>
@@ -125,5 +127,56 @@
 
 <footer class="page footer"><span>Blocky Dashboard</span><span id="updated">—</span></footer>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog id="settings" class="settings" aria-labelledby="settingsTitle">
+  <form method="dialog" class="settings-form">
+    <div class="settings-head">
+      <h2 id="settingsTitle">Settings</h2>
+      <button type="submit" class="icon-btn" aria-label="Close settings" title="Close">✕</button>
+    </div>
+
+    <fieldset class="settings-section">
+      <legend>Theme</legend>
+      <div class="segmented" role="radiogroup" aria-label="Theme">
+        <label><input type="radio" name="theme" value="system"><span>◐ System</span></label>
+        <label><input type="radio" name="theme" value="light"><span>☀ Light</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>☾ Dark</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="settings-section">
+      <legend>Chart colours</legend>
+      <p class="muted small">For total and blocked queries in the chart, bars and top lists. The presets are picked to be easy to tell apart, including for colour-blind viewers.</p>
+      <div id="presetGrid" class="preset-grid" role="radiogroup" aria-label="Colour preset"></div>
+
+      <div class="custom-colors">
+        <label class="color-row">
+          <span class="color-label">Total queries</span>
+          <input type="color" id="seriesColor" aria-label="Colour for total queries">
+          <input type="text" id="seriesHex" class="hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex code for total queries">
+        </label>
+        <label class="color-row">
+          <span class="color-label">Blocked queries</span>
+          <input type="color" id="blockedColor" aria-label="Colour for blocked queries">
+          <input type="text" id="blockedHex" class="hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex code for blocked queries">
+        </label>
+        <p id="contrastWarn" class="contrast-warn small" role="status" hidden></p>
+      </div>
+
+      <div class="preview" aria-hidden="true">
+        <div id="previewBars" class="preview-bars"></div>
+        <div class="legend"><span class="sw sw-total"></span>Total <span class="sw sw-blocked"></span>Blocked</div>
+      </div>
+    </fieldset>
+
+    <div class="settings-foot">
+      <span class="muted small">Saved in this browser only</span>
+      <span class="foot-actions">
+        <button type="button" id="settingsReset">Reset colours</button>
+        <button type="submit" class="primary">Done</button>
+      </span>
+    </div>
+  </form>
+</dialog>
 </body>
 </html>
