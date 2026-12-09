@@ -91,6 +91,8 @@
     const p = pref();
     document.documentElement.dataset.theme = p === 'system' ? (media.matches ? 'dark' : 'light') : p;
     applyColors(colors());
+    // Lets open UI (the settings dialog) follow, e.g. when the OS switches.
+    window.dispatchEvent(new Event('blockythemechange'));
   }
 
   function set(p) {

@@ -37,6 +37,28 @@ config:
     # Prefer secrets.existingSecret over setting these here.
     password: ""
     headerToken: ""
+    # Sign in with an OpenID Connect provider (Keycloak, Authentik, Authelia,
+    # Pocket ID, Google, Entra ID, ...). On when issuer is set; works next to
+    # the password and headerToken above.
+    oidc:
+      issuer: ""
+      clientId: ""
+      # Moved into the Secret (BLOCKY_DASHBOARD_OIDC_CLIENT_SECRET). Empty for
+      # a public client.
+      clientSecret: ""
+      # Register this with the provider: public URL + ui.basePath + /auth/callback.
+      redirectURL: ""
+      # Who may sign in: any match is enough. Set at least one, or allowAllUsers.
+      allowedEmails: []
+      allowedDomains: []
+      allowedGroups: []
+      groupsClaim: groups
+      allowAllUsers: false
+      # Encrypts the session cookie; at least 32 characters. Moved into the
+      # Secret (BLOCKY_DASHBOARD_OIDC_SESSION_SECRET). Set it when running
+      # more than one replica, or sessions end on every restart.
+      sessionSecret: ""
+      sessionHours: 12
 
   # Single Blocky instance, used when instances is empty.
   blocky:
@@ -86,6 +108,8 @@ secrets:
   # environment variable names, all optional:
   #   BLOCKY_DASHBOARD_AUTH_PASSWORD
   #   BLOCKY_DASHBOARD_AUTH_HEADER_TOKEN
+  #   BLOCKY_DASHBOARD_OIDC_CLIENT_SECRET
+  #   BLOCKY_DASHBOARD_OIDC_SESSION_SECRET
   #   BLOCKY_DASHBOARD_BLOCKY_TOKEN              (single instance)
   #   BLOCKY_DASHBOARD_QUERYLOG_TARGET           (single instance, database DSN)
   #   BLOCKY_DASHBOARD_QUERYLOG_TOKEN            (single instance, log server token)

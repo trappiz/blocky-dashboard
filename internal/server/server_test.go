@@ -60,6 +60,8 @@ func newUpstream(t *testing.T, u *upstream) string {
 var testWeb = fstest.MapFS{
 	"index.html": {Data: []byte("<!doctype html>index")},
 	"app.js":     {Data: []byte("// app")},
+	"style.css":  {Data: []byte("/* style */")},
+	"theme.js":   {Data: []byte("// theme")},
 }
 
 func newTestServer(t *testing.T, basePath string) (*Server, *upstream) {

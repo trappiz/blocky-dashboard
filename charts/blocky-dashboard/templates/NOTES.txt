@@ -14,7 +14,7 @@ WARNING: auth is disabled. Anything that can reach the Service can read the quer
 caches and turn blocking off. Set config.auth.enabled=true with a password or headerToken,
 or restrict access with networkPolicy.enabled=true.
 {{- end }}
-{{- if and .Values.config.auth.enabled (not (include "blocky-dashboard.hasSecret" .)) }}
+{{- if and .Values.config.auth.enabled (not (include "blocky-dashboard.hasSecret" .)) (not (.Values.config.auth.oidc | default dict).issuer) }}
 
 WARNING: auth is enabled but no password was provided; set config.auth.password, or put
 BLOCKY_DASHBOARD_AUTH_PASSWORD in a Secret listed in secrets.existingSecret(s).

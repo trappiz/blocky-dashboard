@@ -40,6 +40,11 @@ async function api(path, opts) {
   const t = await r.text();
   let d;
   try { d = JSON.parse(t); } catch { d = { error: t.trim() }; }
+  if (r.status === 401 && d.login) {
+    // The sign-in session expired: sign in again and come back here.
+    location.href = d.login + '?next=' + encodeURIComponent(location.pathname);
+    throw new Error('Signing in again…');
+  }
   if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
   return d;
 }
@@ -606,6 +611,13 @@ function wireSettings() {
     return;
   }
   buildSettings();
+  window.addEventListener('blockythemechange', () => {
+    renderThemeBtn();
+    if ($('settings').open) {
+      refreshPresetChips();
+      renderSettings();
+    }
+  });
   $('settingsBtn').addEventListener('click', () => {
     refreshPresetChips();
     renderSettings();
@@ -682,6 +694,13 @@ function wire() {
 async function init() {
   try {
     state.cfg = await api('api/config');
+    if (state.cfg.user) {
+      const u = state.cfg.user;
+      $('accountName').textContent = u.email || u.name || 'unknown';
+      if (u.name && u.email) $('accountName').title = u.name;
+      $('logoutForm').action = state.cfg.logout;
+      $('accountSection').hidden = false;
+    }
   } catch (e) {
     toast('Could not load dashboard config: ' + e.message, true);
     return;

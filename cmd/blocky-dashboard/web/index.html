@@ -169,6 +169,14 @@
       </div>
     </fieldset>
 
+    <fieldset class="settings-section" id="accountSection" hidden>
+      <legend>Account</legend>
+      <div class="account-row">
+        <span>Signed in as <b id="accountName"></b></span>
+        <button type="submit" form="logoutForm">Sign out</button>
+      </div>
+    </fieldset>
+
     <div class="settings-foot">
       <span class="muted small">Saved in this browser only</span>
       <span class="foot-actions">
@@ -178,5 +186,6 @@
     </div>
   </form>
 </dialog>
+<form id="logoutForm" method="post" hidden></form>
 </body>
 </html>

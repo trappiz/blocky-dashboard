@@ -132,3 +132,35 @@ func TestValidateAuth(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateOIDC(t *testing.T) {
+	good := OIDCConfig{Issuer: "https://auth.example.com", ClientID: "dash", RedirectURL: "https://dns.example.com/dns/auth/callback", AllowedGroups: []string{"admins"}}
+	cases := []struct {
+		name string
+		mod  func(*OIDCConfig)
+		ok   bool
+	}{
+		{"valid", func(*OIDCConfig) {}, true},
+		{"http issuer", func(o *OIDCConfig) { o.Issuer = "http://auth.example.com" }, false},
+		{"http localhost issuer", func(o *OIDCConfig) { o.Issuer = "http://127.0.0.1:5556" }, true},
+		{"no client id", func(o *OIDCConfig) { o.ClientID = "" }, false},
+		{"relative redirect", func(o *OIDCConfig) { o.RedirectURL = "/dns/auth/callback" }, false},
+		{"redirect outside base path", func(o *OIDCConfig) { o.RedirectURL = "https://dns.example.com/auth/callback" }, false},
+		{"no allow rule", func(o *OIDCConfig) { o.AllowedGroups = nil }, false},
+		{"allow all", func(o *OIDCConfig) { o.AllowedGroups = nil; o.AllowAllUsers = true }, true},
+		{"short session secret", func(o *OIDCConfig) { o.SessionSecret = "short" }, false},
+		{"negative hours", func(o *OIDCConfig) { o.SessionHours = -1 }, false},
+	}
+	for _, c := range cases {
+		o := good
+		c.mod(&o)
+		err := Config{UI: UIConfig{BasePath: "/dns/"}, Auth: AuthConfig{Enabled: true, OIDC: o}}.Validate()
+		if (err == nil) != c.ok {
+			t.Errorf("%s: Validate() = %v, want ok=%v", c.name, err, c.ok)
+		}
+	}
+	// OIDC alone is a valid auth method.
+	if err := (Config{Auth: AuthConfig{Enabled: true, OIDC: OIDCConfig{Issuer: "https://a.example", ClientID: "x", RedirectURL: "https://d.example/auth/callback", AllowAllUsers: true}}}).Validate(); err != nil {
+		t.Errorf("OIDC-only auth rejected: %v", err)
+	}
+}

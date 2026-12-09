@@ -172,6 +172,42 @@ Alternatively, set `auth.headerToken` and have a trusted reverse proxy send it a
 Basic Auth is only accepted when both `username` and `password` are set, so a header-token-only setup
 can't be entered with an empty login; you can set both to allow either method.
 
+#### Sign in with OpenID Connect
+
+Any standard OIDC provider works (Keycloak, Authentik, Authelia, Pocket ID, Google, Entra ID, …).
+Register a client with the redirect URL `<public URL><ui.basePath>/auth/callback`, then:
+
+```json
+"auth": {
+  "enabled": true,
+  "oidc": {
+    "issuer": "https://auth.example.com/application/o/blocky-dashboard/",
+    "clientId": "blocky-dashboard",
+    "redirectURL": "https://dns.example.com/auth/callback",
+    "allowedGroups": ["dns-admins"]
+  }
+}
+```
+
+Put `clientSecret` and `sessionSecret` in `BLOCKY_DASHBOARD_OIDC_CLIENT_SECRET` and
+`BLOCKY_DASHBOARD_OIDC_SESSION_SECRET` rather than the file (`openssl rand -hex 32` makes a good
+session secret).
+
+- **Who may sign in.** A user matching any of `allowedEmails`, `allowedDomains` (email domains) or
+  `allowedGroups` (read from the `groupsClaim` claim, default `groups`; ask your provider to include
+  it) gets in. One of them, or `"allowAllUsers": true`, is required, since otherwise anyone your
+  provider can sign in would get access. Emails the provider marks as unverified don't count unless
+  `allowUnverifiedEmail` is set.
+- **How it works.** Authorization Code flow with PKCE, `state` and `nonce`; the ID token's signature,
+  issuer, audience and expiry are checked. The session is an encrypted, `HttpOnly`, `SameSite=Lax`
+  cookie (`Secure` when the redirect URL is https), valid for `sessionHours` (default 12). Nothing is
+  stored on the server. Without `sessionSecret` a random key is used, so sessions end on restart and
+  don't carry across replicas.
+- **Other methods.** `headerToken` and Basic Auth keep working next to OIDC, for scripts and
+  automation; browsers without a session are sent to sign in instead of getting a password prompt.
+- **Signing out** (Settings → Sign out) ends the dashboard session. You may still be signed in at the
+  provider, so the next sign-in can be immediate.
+
 The dashboard refuses to start with auth enabled and the example password `change-me` (in either
 mode), and logs a warning at startup when auth is disabled and it listens beyond `127.0.0.1`.
 
@@ -189,6 +225,8 @@ Secrets can come from environment variables instead of the file:
 | --- | --- |
 | `BLOCKY_DASHBOARD_AUTH_PASSWORD` | `auth.password` |
 | `BLOCKY_DASHBOARD_AUTH_HEADER_TOKEN` | `auth.headerToken` |
+| `BLOCKY_DASHBOARD_OIDC_CLIENT_SECRET` | `auth.oidc.clientSecret` |
+| `BLOCKY_DASHBOARD_OIDC_SESSION_SECRET` | `auth.oidc.sessionSecret` |
 | `BLOCKY_DASHBOARD_BLOCKY_TOKEN` | `blocky.token` |
 | `BLOCKY_DASHBOARD_QUERYLOG_TARGET` | `queryLog.target` |
 | `BLOCKY_DASHBOARD_QUERYLOG_TOKEN` | `queryLog.token` |

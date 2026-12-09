@@ -163,6 +163,8 @@ are optional:
 | --- | --- |
 | `BLOCKY_DASHBOARD_AUTH_PASSWORD` | `auth.password` |
 | `BLOCKY_DASHBOARD_AUTH_HEADER_TOKEN` | `auth.headerToken` |
+| `BLOCKY_DASHBOARD_OIDC_CLIENT_SECRET` | `auth.oidc.clientSecret` |
+| `BLOCKY_DASHBOARD_OIDC_SESSION_SECRET` | `auth.oidc.sessionSecret` (set it when running more than one replica) |
 | `BLOCKY_DASHBOARD_BLOCKY_TOKEN` | `blocky.token` (single instance) |
 | `BLOCKY_DASHBOARD_QUERYLOG_TARGET` | `queryLog.target` (single instance, database DSN) |
 | `BLOCKY_DASHBOARD_QUERYLOG_TOKEN` | `queryLog.token` (single instance, log server token) |

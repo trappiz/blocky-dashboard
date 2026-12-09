@@ -279,3 +279,13 @@ button.link:hover { text-decoration: underline; }
   .settings-form { padding: 16px; }
   .color-row { grid-template-columns: 1fr 44px 84px; }
 }
+
+/* ---------- sign-in pages (served by the OIDC handler) ---------- */
+.auth-page { display: grid; place-items: center; min-height: 80vh; }
+.auth-card { max-width: 420px; width: 100%; padding: 24px; display: grid; gap: 10px; }
+.auth-card h2 { font-size: 1.15rem; }
+.auth-card p { margin: 0; }
+.auth-button { display: inline-block; margin-top: 6px; padding: 9px 18px; border-radius: 9px; background: var(--accent); color: var(--accent-text); font-weight: 600; text-decoration: none; }
+.account-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .85rem; }
+.account-row b { overflow-wrap: anywhere; }
+.account-row button { border: 1px solid var(--line-strong); background: var(--soft); padding: 7px 12px; border-radius: 9px; cursor: pointer; font-weight: 600; }

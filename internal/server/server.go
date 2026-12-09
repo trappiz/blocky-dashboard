@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"embed"
@@ -23,14 +24,26 @@ type Server struct {
 	instances []*instance
 	web       fs.FS
 	logins    *loginLimiter
+	oidc      *oidcAuth // nil unless auth.oidc is configured
 }
+
+type ctxKey int
+
+const userKey ctxKey = 0
 
 func New(cfg config.Config, embedded embed.FS) (*Server, error) {
 	web, err := fs.Sub(embedded, "web")
 	if err != nil {
 		return nil, err
 	}
-	return newServer(cfg, web), nil
+	s := newServer(cfg, web)
+	if cfg.Auth.Enabled && cfg.Auth.OIDC.Enabled() {
+		if s.oidc, err = newOIDC(cfg.Auth.OIDC, cfg.UI.BasePath); err != nil {
+			return nil, err
+		}
+		s.oidc.web = web
+	}
+	return s, nil
 }
 
 func newServer(cfg config.Config, web fs.FS) *Server {
@@ -75,6 +88,10 @@ func (s *Server) Handler() http.Handler {
 	// Kubernetes probes can reach it without credentials or log spam.
 	root := http.NewServeMux()
 	root.HandleFunc("/healthz", s.healthz)
+	if s.oidc != nil {
+		// Sign-in itself sits outside auth.
+		root.Handle(s.oidc.base+"/auth/", logging(s.oidc.handler()))
+	}
 	root.Handle("/", s.auth(logging(h)))
 	return securityHeaders(root)
 }
@@ -116,6 +133,12 @@ func (s *Server) auth(next http.Handler) http.Handler {
 			s.logins.succeed(ip)
 			next.ServeHTTP(w, r)
 		}
+		if s.oidc != nil {
+			if u, ok := s.oidc.current(r); ok {
+				next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey, u)))
+				return
+			}
+		}
 		if s.cfg.Auth.HeaderToken != "" {
 			if secretEqual(r.Header.Get("X-Blocky-Dashboard-Token"), s.cfg.Auth.HeaderToken) {
 				allow()
@@ -136,6 +159,12 @@ func (s *Server) auth(next http.Handler) http.Handler {
 		// credential-less request just triggers the login prompt.
 		if r.Header.Get("Authorization") != "" || r.Header.Get("X-Blocky-Dashboard-Token") != "" {
 			s.logins.fail(ip)
+		}
+		if s.oidc != nil {
+			// Browsers go to the sign-in page; no Basic prompt, which would
+			// get in the way even when Basic Auth is also enabled.
+			s.oidc.unauthenticated(w, r)
+			return
 		}
 		if s.cfg.Auth.BasicEnabled() {
 			w.Header().Set("WWW-Authenticate", `Basic realm="Blocky Dashboard"`)
@@ -190,11 +219,16 @@ func (s *Server) configAPI(w http.ResponseWriter, r *http.Request) {
 	for _, in := range s.instances {
 		list = append(list, inst{ID: in.ID, Name: in.Name, QueryLogs: in.logs.Enabled()})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	out := map[string]any{
 		"title":              s.cfg.UI.Title,
 		"autoRefreshSeconds": s.cfg.UI.AutoRefreshSeconds,
 		"instances":          list,
-	})
+	}
+	if u, ok := r.Context().Value(userKey).(user); ok {
+		out["user"] = map[string]string{"name": u.Name, "email": u.Email}
+		out["logout"] = s.oidc.logoutPath()
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (s *Server) status(w http.ResponseWriter, r *http.Request) {

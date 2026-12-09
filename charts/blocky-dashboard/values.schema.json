@@ -63,7 +63,26 @@
             "enabled": { "type": "boolean" },
             "username": { "type": "string" },
             "password": { "type": "string" },
-            "headerToken": { "type": "string" }
+            "headerToken": { "type": "string" },
+            "oidc": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "issuer": { "type": "string" },
+                "clientId": { "type": "string" },
+                "clientSecret": { "type": "string" },
+                "redirectURL": { "type": "string" },
+                "scopes": { "type": "array", "items": { "type": "string" } },
+                "allowedEmails": { "type": "array", "items": { "type": "string" } },
+                "allowedDomains": { "type": "array", "items": { "type": "string" } },
+                "allowedGroups": { "type": "array", "items": { "type": "string" } },
+                "groupsClaim": { "type": "string" },
+                "allowAllUsers": { "type": "boolean" },
+                "allowUnverifiedEmail": { "type": "boolean" },
+                "sessionSecret": { "type": "string" },
+                "sessionHours": { "type": "integer", "minimum": 0 }
+              }
+            }
           }
         },
         "blocky": { "$ref": "#/definitions/blocky" },

@@ -88,6 +88,13 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 {{- end }}
 
+{{/* auth block without secrets: passwords, tokens and the OIDC client and session secrets. */}}
+{{- define "blocky-dashboard.authJson" -}}
+{{- $a := omit . "password" "headerToken" "oidc" }}
+{{- with .oidc }}{{ $_ := set $a "oidc" (omit . "clientSecret" "sessionSecret") }}{{ end }}
+{{- toJson $a }}
+{{- end }}
+
 {{/* config.json without secrets. */}}
 {{- define "blocky-dashboard.configJson" -}}
 {{- $c := .Values.config }}
@@ -99,7 +106,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 {{- $out := dict
   "ui" $c.ui
-  "auth" (omit $c.auth "password" "headerToken")
+  "auth" (include "blocky-dashboard.authJson" $c.auth | fromJson)
   "blocky" (omit $c.blocky "token")
   "queryLog" (include "blocky-dashboard.queryLogJson" (default dict $c.queryLog) | fromJson)
   "instances" $instances }}
@@ -112,6 +119,10 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- $d := dict }}
 {{- with $c.auth.password }}{{ $_ := set $d "BLOCKY_DASHBOARD_AUTH_PASSWORD" . }}{{ end }}
 {{- with $c.auth.headerToken }}{{ $_ := set $d "BLOCKY_DASHBOARD_AUTH_HEADER_TOKEN" . }}{{ end }}
+{{- with $c.auth.oidc }}
+{{- with .clientSecret }}{{ $_ := set $d "BLOCKY_DASHBOARD_OIDC_CLIENT_SECRET" . }}{{ end }}
+{{- with .sessionSecret }}{{ $_ := set $d "BLOCKY_DASHBOARD_OIDC_SESSION_SECRET" . }}{{ end }}
+{{- end }}
 {{- with $c.blocky.token }}{{ $_ := set $d "BLOCKY_DASHBOARD_BLOCKY_TOKEN" . }}{{ end }}
 {{- with $c.queryLog }}
 {{- if and .target (include "blocky-dashboard.queryLogIsDatabase" .) }}{{ $_ := set $d "BLOCKY_DASHBOARD_QUERYLOG_TARGET" .target }}{{ end }}

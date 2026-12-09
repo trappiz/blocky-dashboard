@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -46,7 +48,43 @@ type AuthConfig struct {
 	// HeaderToken allows a reverse proxy to authenticate requests by supplying
 	// X-Blocky-Dashboard-Token. Keep it empty unless a trusted proxy strips it.
 	HeaderToken string `json:"headerToken"`
+	// OIDC signs browser users in with an OpenID Connect provider. It is on
+	// when Issuer is set, and can be combined with the methods above.
+	OIDC OIDCConfig `json:"oidc"`
 }
+
+type OIDCConfig struct {
+	Issuer       string `json:"issuer"` // e.g. https://auth.example.com/realms/home
+	ClientID     string `json:"clientId"`
+	ClientSecret string `json:"clientSecret"` // empty for a public client (PKCE only)
+	// RedirectURL is registered with the provider: this dashboard's public
+	// address plus <basePath>/auth/callback.
+	RedirectURL string   `json:"redirectURL"`
+	Scopes      []string `json:"scopes"` // default openid, profile, email
+
+	// Who may sign in. A user matching any rule gets in; at least one rule,
+	// or AllowAllUsers, is required.
+	AllowedEmails  []string `json:"allowedEmails"`
+	AllowedDomains []string `json:"allowedDomains"` // email domains, e.g. example.com
+	AllowedGroups  []string `json:"allowedGroups"`
+	GroupsClaim    string   `json:"groupsClaim"` // default "groups"
+	AllowAllUsers  bool     `json:"allowAllUsers"`
+	// AllowUnverifiedEmail accepts emails the provider marks as unverified
+	// for the email and domain rules.
+	AllowUnverifiedEmail bool `json:"allowUnverifiedEmail"`
+
+	// SessionSecret encrypts the session cookie; at least 32 characters.
+	// When empty a random one is made at startup, so sessions end on restart
+	// and replicas don't share them.
+	SessionSecret string `json:"sessionSecret"`
+	SessionHours  int    `json:"sessionHours"` // default 12
+}
+
+// Enabled reports whether OIDC sign-in is configured.
+func (o OIDCConfig) Enabled() bool { return o.Issuer != "" }
+
+// CallbackPath is the path the provider redirects back to.
+func CallbackPath(basePath string) string { return strings.TrimRight(basePath, "/") + "/auth/callback" }
 
 type QueryLogConfig struct {
 	// Enabled switches the query log off without removing its settings.
@@ -124,8 +162,13 @@ func Load(path string) (Config, error) {
 // Validate rejects configurations that would run with unsafe or unusable settings.
 func (c Config) Validate() error {
 	if a := c.Auth; a.Enabled {
-		if !a.BasicEnabled() && a.HeaderToken == "" {
-			return errors.New("auth is enabled but neither auth.password nor auth.headerToken is set")
+		if !a.BasicEnabled() && a.HeaderToken == "" && !a.OIDC.Enabled() {
+			return errors.New("auth is enabled but none of auth.password, auth.headerToken or auth.oidc is set")
+		}
+		if a.OIDC.Enabled() {
+			if err := a.OIDC.validate(c.UI.BasePath); err != nil {
+				return fmt.Errorf("auth.oidc: %w", err)
+			}
 		}
 		if a.Password != "" && a.Username == "" {
 			return errors.New("auth.password is set but auth.username is empty")
@@ -180,6 +223,8 @@ const (
 	EnvBlockyToken     = "BLOCKY_DASHBOARD_BLOCKY_TOKEN"
 	EnvQueryLogTarget  = "BLOCKY_DASHBOARD_QUERYLOG_TARGET"
 	EnvQueryLogToken   = "BLOCKY_DASHBOARD_QUERYLOG_TOKEN"
+	EnvOIDCSecret      = "BLOCKY_DASHBOARD_OIDC_CLIENT_SECRET"
+	EnvSessionSecret   = "BLOCKY_DASHBOARD_OIDC_SESSION_SECRET"
 )
 
 // ApplyEnv overrides secrets with non-empty environment variables: the auth
@@ -195,6 +240,8 @@ func (c *Config) ApplyEnv(getenv func(string) string) {
 	}
 	set(&c.Auth.Password, EnvAuthPassword)
 	set(&c.Auth.HeaderToken, EnvAuthHeaderToken)
+	set(&c.Auth.OIDC.ClientSecret, EnvOIDCSecret)
+	set(&c.Auth.OIDC.SessionSecret, EnvSessionSecret)
 	set(&c.Blocky.Token, EnvBlockyToken)
 	set(&c.QueryLog.Target, EnvQueryLogTarget)
 	set(&c.QueryLog.Token, EnvQueryLogToken)
@@ -230,4 +277,39 @@ func Slug(name string) string {
 		s = "instance"
 	}
 	return s
+}
+
+func (o OIDCConfig) validate(basePath string) error {
+	iss, err := url.Parse(o.Issuer)
+	if err != nil || iss.Host == "" || (iss.Scheme != "https" && !(iss.Scheme == "http" && isLocalHost(iss.Hostname()))) {
+		return errors.New("issuer must be an https URL (http only for localhost)")
+	}
+	if o.ClientID == "" {
+		return errors.New("clientId is required")
+	}
+	ru, err := url.Parse(o.RedirectURL)
+	if err != nil || ru.Host == "" || (ru.Scheme != "https" && ru.Scheme != "http") {
+		return errors.New("redirectURL must be an absolute URL, e.g. https://dns.example.com/auth/callback")
+	}
+	if want := CallbackPath(basePath); ru.Path != want {
+		return fmt.Errorf("redirectURL path must be %s (ui.basePath plus /auth/callback), not %q", want, ru.Path)
+	}
+	if !o.AllowAllUsers && len(o.AllowedEmails)+len(o.AllowedDomains)+len(o.AllowedGroups) == 0 {
+		return errors.New("set allowedEmails, allowedDomains or allowedGroups, or allowAllUsers to let anyone the provider signs in")
+	}
+	if o.SessionSecret != "" && len(o.SessionSecret) < 32 {
+		return errors.New("sessionSecret must be at least 32 characters")
+	}
+	if o.SessionHours < 0 {
+		return errors.New("sessionHours must not be negative")
+	}
+	return nil
+}
+
+func isLocalHost(h string) bool {
+	if h == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && ip.IsLoopback()
 }
