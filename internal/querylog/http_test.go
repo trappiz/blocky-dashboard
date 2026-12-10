@@ -160,7 +160,7 @@ func TestHTTPSourceRefusesRedirects(t *testing.T) {
 func TestHTTPSourceCacheIsBounded(t *testing.T) {
 	url, _, _ := newLogServer(t, http.StatusOK, sample)
 	r := New(config.QueryLogConfig{Type: "http", Target: url})
-	for i := 0; i < httpCacheMax*3; i++ {
+	for i := range httpCacheMax * 3 {
 		if _, err := r.Read(context.Background(), fmt.Sprintf("q%d", i), "", "", 10); err != nil {
 			t.Fatal(err)
 		}

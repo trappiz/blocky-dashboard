@@ -9,7 +9,7 @@ func TestResolvedInstancesFallsBackToSingleBlocky(t *testing.T) {
 		t.Fatalf("unexpected fallback: %+v", got)
 	}
 
-	c.Instances = []InstanceConfig{{Name: "one", BlockyConfig: BlockyConfig{URL: "http://1"}}, {Name: "two", BlockyConfig: BlockyConfig{URL: "http://2"}}}
+	c.Instances = []InstanceConfig{{Name: "one", URL: "http://1"}, {Name: "two", URL: "http://2"}}
 	if got := c.ResolvedInstances(); len(got) != 2 || got[1].URL != "http://2" {
 		t.Fatalf("instances not used: %+v", got)
 	}
@@ -17,15 +17,15 @@ func TestResolvedInstancesFallsBackToSingleBlocky(t *testing.T) {
 
 func TestValidateInstances(t *testing.T) {
 	for name, in := range map[string][]InstanceConfig{
-		"missing name": {{BlockyConfig: BlockyConfig{URL: "http://1"}}},
+		"missing name": {{URL: "http://1"}},
 		"missing url":  {{Name: "one"}},
-		"same slug":    {{Name: "DNS 1", BlockyConfig: BlockyConfig{URL: "http://1"}}, {Name: "dns-1", BlockyConfig: BlockyConfig{URL: "http://2"}}},
+		"same slug":    {{Name: "DNS 1", URL: "http://1"}, {Name: "dns-1", URL: "http://2"}},
 	} {
 		if err := (Config{Instances: in}).Validate(); err == nil {
 			t.Errorf("%s: want error", name)
 		}
 	}
-	ok := []InstanceConfig{{Name: "DNS 1", BlockyConfig: BlockyConfig{URL: "http://1"}}, {Name: "DNS 2", BlockyConfig: BlockyConfig{URL: "http://2"}}}
+	ok := []InstanceConfig{{Name: "DNS 1", URL: "http://1"}, {Name: "DNS 2", URL: "http://2"}}
 	if err := (Config{Instances: ok}).Validate(); err != nil {
 		t.Fatalf("valid config rejected: %v", err)
 	}
@@ -49,8 +49,8 @@ func TestApplyEnv(t *testing.T) {
 		Auth:   AuthConfig{Password: "from-file", HeaderToken: "keep"},
 		Blocky: BlockyConfig{Token: "old"},
 		Instances: []InstanceConfig{
-			{Name: "Home DNS", BlockyConfig: BlockyConfig{URL: "http://1"}},
-			{Name: "office", BlockyConfig: BlockyConfig{URL: "http://2", Token: "file-token"}},
+			{Name: "Home DNS", URL: "http://1"},
+			{Name: "office", URL: "http://2", Token: "file-token"},
 		},
 	}
 	c.ApplyEnv(func(k string) string { return env[k] })

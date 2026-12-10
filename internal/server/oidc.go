@@ -16,6 +16,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -82,7 +83,7 @@ func newOIDC(cfg config.OIDCConfig, basePath string) (*oidcAuth, error) {
 	}
 	if len(cfg.Scopes) == 0 {
 		cfg.Scopes = []string{oidc.ScopeOpenID, "profile", "email"}
-	} else if !contains(cfg.Scopes, oidc.ScopeOpenID) {
+	} else if !slices.Contains(cfg.Scopes, oidc.ScopeOpenID) {
 		cfg.Scopes = append([]string{oidc.ScopeOpenID}, cfg.Scopes...)
 	}
 	if cfg.GroupsClaim == "" {
@@ -287,10 +288,8 @@ func (o *oidcAuth) authorize(claims map[string]any) (user, bool, string) {
 		}
 	}
 	for _, g := range groups(claims[o.cfg.GroupsClaim]) {
-		for _, want := range o.cfg.AllowedGroups {
-			if g == want {
-				return u, true, ""
-			}
+		if slices.Contains(o.cfg.AllowedGroups, g) {
+			return u, true, ""
 		}
 	}
 	if u.Email != "" && !emailOK && (len(o.cfg.AllowedEmails) > 0 || len(o.cfg.AllowedDomains) > 0) {
@@ -378,15 +377,6 @@ func displayName(u user) string {
 		return u.Name
 	}
 	return u.Subject
-}
-
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }
 
 func randomString() string {

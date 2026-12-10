@@ -76,8 +76,8 @@ func newMultiServer(t *testing.T, ups ...*upstream) *Server {
 	cfg := config.Config{}
 	for i, u := range ups {
 		cfg.Instances = append(cfg.Instances, config.InstanceConfig{
-			Name:         []string{"DNS One", "DNS Two", "DNS Three"}[i],
-			BlockyConfig: config.BlockyConfig{URL: newUpstream(t, u)},
+			Name: []string{"DNS One", "DNS Two", "DNS Three"}[i],
+			URL:  newUpstream(t, u),
 		})
 	}
 	return newServer(cfg, testWeb)
@@ -297,12 +297,12 @@ func TestFailedLoginsAreRateLimited(t *testing.T) {
 	right := map[string]string{"Authorization": "Basic YWRtaW46cHc="}     // admin:pw
 
 	// Requests without credentials (the login prompt) never count.
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		if rec := do(h, http.MethodGet, "/api/config", nil); rec.Code != http.StatusUnauthorized {
 			t.Fatalf("credential-less request %d: got %d", i, rec.Code)
 		}
 	}
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		if rec := do(h, http.MethodGet, "/api/config", wrong); rec.Code != http.StatusUnauthorized {
 			t.Fatalf("failed login %d: got %d", i, rec.Code)
 		}

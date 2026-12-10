@@ -82,10 +82,7 @@ func (r *Reader) Read(ctx context.Context, needle, client, rtype string, limit i
 	if limit <= 0 || limit > 1000 {
 		limit = 200
 	}
-	days := r.cfg.Days
-	if days < 1 {
-		days = 1
-	}
+	days := max(r.cfg.Days, 1)
 	f := filter{needle: strings.ToLower(strings.TrimSpace(needle)), client: strings.TrimSpace(client), rtype: strings.TrimSpace(rtype)}
 	if r.http != nil {
 		return r.http.read(ctx, f, limit)

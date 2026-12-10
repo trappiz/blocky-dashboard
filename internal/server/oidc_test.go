@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -105,9 +106,7 @@ func (p *fakeIdP) token(w http.ResponseWriter, r *http.Request) {
 		"iss": p.srv.URL, "aud": "dash", "sub": "user-1", "nonce": g.nonce,
 		"iat": time.Now().Unix(), "exp": time.Now().Add(time.Hour).Unix(),
 	}
-	for k, v := range p.claims {
-		claims[k] = v
-	}
+	maps.Copy(claims, p.claims)
 	if p.badNonce {
 		claims["nonce"] = "not-the-nonce"
 	}

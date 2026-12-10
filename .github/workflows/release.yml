@@ -35,8 +35,8 @@ jobs:
         with:
           # Latest patch of a supported Go release on every run, so security
           # fixes arrive automatically. Go patches only its two newest
-          # releases; move this on when 1.29 ships. go.mod's "go 1.25.0" is
-          # only the minimum version.
+          # releases; when 1.29 ships, move this and go.mod's "go" line (the
+          # minimum version) to 1.28.
           go-version: "1.27.x"
           check-latest: true
       - name: Build
@@ -110,7 +110,7 @@ jobs:
             echo "Static binaries for Linux, macOS and Windows (amd64 and arm64) are attached below; verify with \`sha256sum -c checksums.txt\`."
           } > notes.md
 
-      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           body_path: notes.md
           generate_release_notes: true

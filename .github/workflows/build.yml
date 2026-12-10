@@ -39,8 +39,8 @@ jobs:
         with:
           # Latest patch of a supported Go release on every run, so security
           # fixes arrive automatically. Go patches only its two newest
-          # releases; move this on when 1.29 ships. go.mod's "go 1.25.0" is
-          # only the minimum version.
+          # releases; when 1.29 ships, move this and go.mod's "go" line (the
+          # minimum version) to 1.28.
           go-version: "1.27.x"
           check-latest: true
       - name: Build

@@ -46,7 +46,7 @@ The default listen address is `127.0.0.1:3001`. Flags can also be set as environ
 ### Docker
 
 Images for `linux/amd64` and `linux/arm64` are published to `ghcr.io/<owner>/<repository>` (and Docker Hub,
-if configured). The image is distroless, runs as uid 65532 and listens on `:3001`.
+if configured). The image is distroless (Debian 13 `static`), runs as uid 65532 and listens on `:3001`.
 
 ```bash
 docker run -p 3001:3001 -e BLOCKY_DASHBOARD_BLOCKY_URL=http://10.0.0.53:4000 ghcr.io/<owner>/<repository>
@@ -247,7 +247,7 @@ without stripping it.
 
 ## Build
 
-Requires Go 1.25 or newer. Release builds and images use the latest Go 1.27 patch, since Go only ships security fixes for its two newest releases.
+Requires Go 1.27 or newer. Builds use the latest Go 1.27 patch, since Go only ships security fixes for its two newest releases.
 
 ```bash
 make build
