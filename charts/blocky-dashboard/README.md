@@ -54,6 +54,36 @@ secrets:
 kubectl create secret generic blocky-dashboard --from-literal=BLOCKY_DASHBOARD_AUTH_PASSWORD='...'
 ```
 
+## Sign in with OpenID Connect
+
+Set `config.auth.oidc` and register a client at your provider with the redirect
+URL `<public URL><config.ui.basePath>/auth/callback`. The client secret and the
+session secret go into the Secret (or an existing one, as
+`BLOCKY_DASHBOARD_OIDC_CLIENT_SECRET` and
+`BLOCKY_DASHBOARD_OIDC_SESSION_SECRET`).
+
+```yaml
+config:
+  auth:
+    enabled: true          # OIDC is ignored while auth is disabled
+    oidc:
+      issuer: https://id.example.com
+      clientId: blocky-dashboard
+      redirectURL: https://dns.example.com/auth/callback
+      scopes: [openid, profile, email, groups]   # groups: needed for allowedGroups
+      allowedGroups: [dns-admins]
+secrets:
+  existingSecrets: [blocky-dashboard-auth]       # client + session secret
+```
+
+`scopes` defaults to `openid, profile, email`. Add `groups` when you use
+`allowedGroups`: many providers (Pocket ID, Authelia, Zitadel) only include the
+groups claim when that scope is requested. Others add it with a client setting
+or mapper instead (Keycloak, Authentik, Entra ID). Don't list scopes your
+provider doesn't support; some reject the sign-in. The issuer must match the
+`issuer` in `<issuer>/.well-known/openid-configuration` exactly, and the pod has
+to be able to reach it.
+
 ## Query logs in a database
 
 If Blocky writes its query log to MySQL, PostgreSQL or TimescaleDB, the

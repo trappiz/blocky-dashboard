@@ -48,6 +48,12 @@ config:
       clientSecret: ""
       # Register this with the provider: public URL + ui.basePath + /auth/callback.
       redirectURL: ""
+      # Scopes requested at sign-in; openid is always added. Add "groups" when
+      # using allowedGroups: many providers (Pocket ID, Authelia, Zitadel)
+      # only put a groups claim in the token when that scope is asked for.
+      # Don't add scopes your provider doesn't know: some (e.g. Google)
+      # reject the sign-in. Empty means openid, profile, email.
+      scopes: [openid, profile, email]
       # Who may sign in: any match is enough. Set at least one, or allowAllUsers.
       allowedEmails: []
       allowedDomains: []

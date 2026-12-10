@@ -194,10 +194,27 @@ Put `clientSecret` and `sessionSecret` in `BLOCKY_DASHBOARD_OIDC_CLIENT_SECRET` 
 session secret).
 
 - **Who may sign in.** A user matching any of `allowedEmails`, `allowedDomains` (email domains) or
-  `allowedGroups` (read from the `groupsClaim` claim, default `groups`; ask your provider to include
-  it) gets in. One of them, or `"allowAllUsers": true`, is required, since otherwise anyone your
+  `allowedGroups` (read from the `groupsClaim` claim, default `groups`) gets in. One of them, or `"allowAllUsers": true`, is required, since otherwise anyone your
   provider can sign in would get access. Emails the provider marks as unverified don't count unless
   `allowUnverifiedEmail` is set.
+- **Scopes.** By default the dashboard asks for `openid profile email`; set `scopes` to change that
+  (`openid` is always added). When you use `allowedGroups`, add `groups`, because many providers
+  (Pocket ID, Authelia, Zitadel) only include the groups claim when that scope is requested:
+  `"scopes": ["openid", "profile", "email", "groups"]`. Others add it through a client setting or
+  mapper instead (Keycloak: a "Group Membership" mapper; Authentik: a scope mapping; Entra ID:
+  "groups claim" in the app registration). Only list scopes your provider supports: some, like
+  Google, reject the sign-in for an unknown scope. Without the claim, every sign-in ends in "No
+  access", and the dashboard log says which user was denied.
+
+  | Scope | Claims the dashboard reads | Used for |
+  | --- | --- | --- |
+  | `openid` | `sub` | identifying the user (required) |
+  | `profile` | `name`, `preferred_username` | the name shown in Settings |
+  | `email` | `email`, `email_verified` | `allowedEmails`, `allowedDomains` |
+  | `groups` | the `groupsClaim` claim | `allowedGroups` |
+
+  Only the ID token is used: no `offline_access` or refresh tokens, no userinfo calls. When a session
+  ends, the browser signs in again, which is usually instant while the provider's own session lasts.
 - **How it works.** Authorization Code flow with PKCE, `state` and `nonce`; the ID token's signature,
   issuer, audience and expiry are checked. The session is an encrypted, `HttpOnly`, `SameSite=Lax`
   cookie (`Secure` when the redirect URL is https), valid for `sessionHours` (default 12). Nothing is
